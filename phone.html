@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Everest Race v3 – team phone</title>
+<meta name="claude:search" content="The team phone controller for the Everest Race classroom vocabulary game: type the code from the board, pick your team, then tap one of four big answer buttons and pass the phone to the next teammate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Mitr:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{--page:#EAF2FB;--paper:#FCF3E2;--ink:#1F2340;--ink-soft:#6B6F8A;--card:#FFFFFF;--good:#4CC273;--bad:#E5484D;--t:#7B5CF0;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#141a2e;--paper:#24223a;--ink:#F3F1FF;--ink-soft:#B8B4D6;--card:#1c1a2e;color-scheme:dark}}
+:root[data-theme="dark"]{--page:#141a2e;--paper:#24223a;--ink:#F3F1FF;--ink-soft:#B8B4D6;--card:#1c1a2e;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{height:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;height:100%;background:var(--page);color:var(--ink);font-family:"Fredoka",ui-rounded,system-ui,sans-serif;font-weight:600;-webkit-tap-highlight-color:transparent;user-select:none}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}
+button:focus-visible{outline:4px solid #FFC93C;outline-offset:2px}
+.hidden{display:none!important}
+.chunky{position:relative;border-radius:18px;color:#fff;font-weight:700;background:var(--c);box-shadow:0 6px 0 color-mix(in srgb,var(--c) 62%,#000 38%);transition:transform .08s,box-shadow .08s}
+.chunky:active{transform:translateY(4px);box-shadow:0 2px 0 color-mix(in srgb,var(--c) 62%,#000 38%)}
+.chunky:disabled{opacity:.45}
+#app{height:100%;max-width:520px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--paper);border:4px solid var(--ink);border-radius:24px;padding:18px}
+h1{margin:0;font-size:34px;line-height:1.05}
+p{margin:0}
+.soft{color:var(--ink-soft);font-size:17px}
+.code-in{width:100%;font-size:46px;letter-spacing:.3em;text-align:center;padding:10px;border:4px solid var(--ink);border-radius:18px;background:var(--card);margin:14px 0}
+.big-btn{--c:#4CC273;width:100%;font-size:26px;padding:16px}
+.err{color:var(--bad);font-size:17px;margin-top:10px}
+.teams{display:grid;gap:12px;margin-top:12px}
+.team-btn{--c:var(--tc);font-size:26px;padding:18px;display:flex;justify-content:space-between;align-items:center}
+.team-btn small{font-size:15px;font-weight:600;opacity:.9}
+.top{display:flex;align-items:center;gap:12px;border-top:10px solid var(--t)}
+.top .dot{width:22px;height:22px;border-radius:50%;background:var(--t);border:3px solid var(--ink);flex:none}
+.top h2{margin:0;font-size:26px;flex:1}
+.top .step{font-size:18px;color:var(--ink-soft);white-space:nowrap}
+.look{text-align:center;font-size:22px}
+.grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px;min-height:300px}
+.ans{font-size:clamp(64px,24vw,120px);padding:0;line-height:1;display:grid;place-items:center;text-align:center;border-radius:26px}
+.look-big{display:flex;align-items:center;justify-content:center;gap:10px;font-size:22px;text-align:center}
+.look-big svg{width:46px;height:30px;flex:none}
+.demo-chip{align-self:center;background:#FFC93C;color:#1F2340;border-radius:99px;padding:3px 12px;font-size:14px}
+.ans.thai{font-family:"Mitr",system-ui,sans-serif;font-weight:500}
+.ans.right{--c:var(--good)!important}
+.ans.wrong{--c:#9AA0B8!important}
+.ans.dim{opacity:.35}
+.overlay{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--page) 88%,transparent);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.pass{width:min(460px,100%);text-align:center;display:grid;gap:14px;justify-items:center}
+.pass svg{width:220px;height:auto}
+.pass h2{margin:0;font-size:44px;color:var(--t);line-height:1}
+.pass p{font-size:21px;color:var(--ink-soft)}
+.pass .ready{--c:var(--t);font-size:28px;padding:16px 40px}
+.flash{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:6;background:var(--card);border:4px solid var(--ink);border-radius:22px;padding:14px 26px;text-align:center;pointer-events:none}
+.flash b{display:block;font-size:40px}
+.flash.good b{color:var(--good)} .flash.bad b{color:var(--bad)}
+.flash span{font-size:20px;color:var(--ink-soft)}
+.item-btn{--c:#FFC93C;color:#1F2340;display:flex;align-items:center;justify-content:center;gap:12px;font-size:24px;padding:10px 16px;animation:glow 1.2s ease-in-out infinite}
+.item-btn svg{width:48px;height:48px}
+.item-btn .plus{background:#E5484D;color:#fff;border-radius:99px;padding:0 8px;font-size:16px}
+.item-empty{text-align:center;border:3px dashed color-mix(in srgb,var(--ink) 25%,transparent);border-radius:18px;padding:12px;color:var(--ink-soft);font-size:17px}
+@keyframes glow{50%{box-shadow:0 6px 0 #B8901F,0 0 0 6px rgba(255,201,60,.5)}}
+.frozen{background:linear-gradient(135deg,#BFE6FF,#96CDFF);border:4px solid #5AB0F0;color:#1F4E8C;border-radius:20px;padding:12px;text-align:center;font-size:26px}
+.shield-note{text-align:center;font-size:18px;color:var(--ink-soft)}
+.link{color:var(--ink-soft);font-size:16px;text-decoration:underline;align-self:center}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="firebase-config.js"></script>
+<script src="shared.js"></script>
+<script src="art.js"></script>
+<script>
+"use strict";
+const app = $("#app");
+const store={ get(k){ try { return sessionStorage.getItem("everest-"+k); } catch(e){ return null; } }, set(k,v){ try { sessionStorage.setItem("everest-"+k, String(v)); } catch(e){} } };
+let FB=null, code=null, team=null, game=null, tstate=null, sentQid=null, unsub=[], teamUnsub=null, flashT=null, wake=null, welcomed=false;
+const phoneId = store.get("phone") || Math.random().toString(36).slice(2,10); store.set("phone", phoneId);
+const params=new URLSearchParams(location.search);
+const api=()=>FB.api, dbRef=p=>FB.api.ref(FB.db,p);
+
+function screenJoin(msg){
+  app.replaceChildren();
+  const input=el("input",{class:"code-in",inputmode:"numeric",maxlength:"4",autocomplete:"off","aria-label":"Game code",placeholder:"0000",value:params.get("code")||""});
+  const err=el("p",{class:"err"}, msg||"");
+  const go=el("button",{class:"chunky big-btn",onclick:()=>join(input.value.trim(), err)},"Join the game");
+  app.append(el("div",{class:"card"},
+    personSVGWrap(), el("h1",{},"Everest Race"), el("p",{class:"soft",style:"margin-top:6px"},"Type the 4-number code from the big screen."),
+    input, go, err));
+  input.addEventListener("keydown",e=>{ if (e.key==="Enter") go.click(); });
+  if (!FB) err.textContent = firebaseConfigured() ? "Connecting…" : "This game is not connected yet. Ask your teacher.";
+}
+function personSVGWrap(){ const w=el("div",{style:"width:90px;height:90px;margin-bottom:8px"}); w.append(personSVG(TEAMS[0])); return w; }
+
+async function join(c, err){
+  if (!/^[0-9]{4}$/.test(c)){ err.textContent="The code has 4 numbers."; return; }
+  if (!FB || !FB.api){ err.textContent="Can’t connect right now. Check the Wi-Fi and try again."; return; }
+  err.textContent="Joining…";
+  try {
+    const snap=await api().get(dbRef(gamePath(c)));
+    const g=snap.val();
+    if (!g || g.status==="over" && !g.teams){ err.textContent="No game has this code. Check the big screen."; return; }
+    code=c; game=g; store.set("code", c); autoJoin();
+  } catch(e){ err.textContent="Can’t connect right now. Try again."; }
+}
+
+// the board gives each new phone the next free team colour (first come, first served)
+async function autoJoin(){
+  app.replaceChildren(el("div",{class:"card look"}, "Joining game ", code, "…", el("p",{class:"soft",style:"margin-top:8px"},"Your team colour comes from the big screen.")));
+  const me=dbRef(gamePath(code,`phones/${phoneId}`));
+  const want=store.get("team"); const rec={at:api().serverTimestamp()}; if (want!==null && /^[0-3]$/.test(want) && store.get("code")===code) rec.want=Number(want);
+  try { await api().set(me, rec); api().onDisconnect(me).remove(); } catch(e){ screenJoin("Can’t connect right now. Try again."); return; }
+  unsub.forEach(f=>f()); unsub=[];
+  unsub.push(api().onValue(dbRef(gamePath(code,"status")), s=>{ if (!s.exists()){ gameGone(); return; } if (game) game.status=s.val(); render(); }));
+  unsub.push(api().onValue(me, s=>{ const v=s.val(); if (!v) return; if (Number.isInteger(v.team) && v.team!==team) setTeam(v.team); }));
+}
+function setTeam(i){
+  team=i; store.set("team", i); tstate=null; sentQid=null;
+  document.documentElement.style.setProperty("--t", TEAMS[i].color);
+  if (teamUnsub) teamUnsub();
+  teamUnsub=api().onValue(dbRef(gamePath(code,`teams/${i}`)), s=>{ const prev=tstate; tstate=s.val(); onTeam(prev); render(); });
+  if (!welcomed){ welcomed=true; flash("good", `You are ${TEAMS[i].name}!`, "Look for your colour on the big screen"); }
+  render();
+}
+function gameGone(){ unsub.forEach(f=>f()); unsub=[]; if (teamUnsub){ teamUnsub(); teamUnsub=null; } team=null; tstate=null; welcomed=false; screenJoin("The game has ended. Type a new code to play again."); }
+
+function onTeam(prev){
+  if (!tstate) return;
+  if (tstate.result && (!prev || !prev.result || prev.result.qid!==tstate.result.qid)){
+    const good=tstate.result.kind==="good";
+    const rn = Number.isInteger(tstate.result.right) ? tstate.result.right+1 : null;
+    flash(good?"good":"bad", good?"Right!":"Oops!", good?"Climb up!":(rn?`It was number ${rn}. Look at the screen!`:"Look at the screen!"));
+    if (navigator.vibrate) try { navigator.vibrate(good?40:[60,60,60]); } catch(e){}
+  }
+  if (prev && prev.qid!==tstate.qid) sentQid=null;
+}
+function flash(kind, big, small){
+  document.querySelectorAll(".flash").forEach(n=>n.remove());
+  const f=el("div",{class:"flash "+kind}, el("b",{},big), el("span",{},small)); document.body.append(f);
+  clearTimeout(flashT); flashT=setTimeout(()=>f.remove(), kind==="bad"?1600:900);
+}
+
+function render(){
+  if (team==null) return;
+  const t=TEAMS[team];
+  app.replaceChildren();
+  const step = tstate ? `Step ${tstate.step||0} of ${tstate.len||"?"}` : "";
+  if (DEMO) app.append(el("span",{class:"demo-chip"},"Preview: this is what a team phone shows"));
+  app.append(el("div",{class:"card top"}, el("span",{class:"dot"}), el("h2",{}, t.name), el("span",{class:"step"}, step)));
+  const st=game?game.status:"lobby";
+  document.querySelectorAll(".overlay:not(.pick-ov)").forEach(n=>n.remove());
+  if (!tstate || !tstate.item) closePick();
+  if (st==="lobby"||st==="countdown"){ app.append(el("div",{class:"card look"}, st==="countdown"?"Get ready…":`You’re in! You are ${t.name}. Wait for your teacher to start the race.`)); return; }
+  if (st==="over"){ app.append(el("div",{class:"card look"},"Game over! Look at the big screen.")); return; }
+  if (tstate && tstate.done){ app.append(el("div",{class:"card look"},"You reached the summit! 🎉")); return; }
+  if (st==="paused") app.append(el("div",{class:"card look"},"Paused"));
+  else app.append(el("p",{class:"look-big"}, eyesSVG(), "Look at the big screen. Tap the number!"));
+  if (tstate && tstate.frozen) app.append(el("div",{class:"frozen"},"Frozen! Wait a moment…"));
+  if (tstate && tstate.shield) app.append(el("p",{class:"shield-note"},"Your shield is on."));
+  const grid=el("div",{class:"grid"});
+  const opts=(tstate&&tstate.opts)||[];
+  const res = tstate && tstate.result && tstate.result.qid===tstate.qid ? tstate.result : null;
+  for (let k=0;k<4;k++){
+    const b=el("button",{class:"chunky ans",style:`--c:${BTN_COLORS[k]}`,disabled: !opts[k] || st!=="playing" || !!res || sentQid===tstate.qid || tstate.passing || tstate.frozen, onclick:()=>send(k),"aria-label":`Answer ${k+1}`}, String(k+1));
+    if (res){ const r=Number.isInteger(res.right)?res.right:opts.indexOf(res.answer); if (k===r) b.classList.add("right"); else if (k===res.k) b.classList.add("wrong"); else b.classList.add("dim"); }
+    grid.append(b);
+  }
+  app.append(grid);
+  if (tstate && st==="playing"){
+    if (tstate.item){ const ico=drawArt(ITEM_ART[tstate.item]||"item_rope"); app.append(el("button",{class:"chunky item-btn",onclick:tapItem,disabled:!!tstate.passing}, ico, `Use ${tstate.itemName||"item"}`, tstate.item2?el("span",{class:"plus"},"+1"):"")); }
+    else app.append(el("div",{class:"item-empty"},"Item: grab a ? box on the mountain"));
+  }
+  if (tstate && tstate.passing && st==="playing"){
+    const ov=el("div",{class:"overlay"}, el("div",{class:"pass"}, passArt(t), el("h2",{},"Pass the phone!"), el("p",{},"Give the phone to the next teammate."), el("button",{class:"chunky ready",onclick:ready},"I’m ready")));
+    document.body.append(ov);
+  }
+}
+function eyesSVG(){ const s=S("svg",{viewBox:"0 0 46 30","aria-hidden":"true"}); [[12,15],[34,15]].forEach(([x,y])=>{ s.append(S("ellipse",{cx:x,cy:y,rx:10,ry:13,fill:"#fff",stroke:INK,"stroke-width":3})); s.append(S("circle",{cx:x+2,cy:y-1,r:4.5,fill:INK})); }); return s; }
+function passArt(t){
+  const s=S("svg",{viewBox:"-110 -66 220 120","aria-hidden":"true"});
+  const a=person(t); a.setAttribute("transform","translate(-58 0) scale(.95)");
+  const b=person({...t, skin: t.skin==="#F7CFA8"?"#D9A47A":"#F7CFA8"}); b.setAttribute("transform","translate(58 0) scale(.95)");
+  s.append(a,b,S("path",{d:"M-14 -6 L14 -6 M6 -14 L14 -6 L6 2",fill:"none",stroke:INK,"stroke-width":5,"stroke-linecap":"round","stroke-linejoin":"round"}));
+  return s;
+}
+async function sendMsg(msg){
+  if (DEMO){ demoHandle(msg); return; }
+  msg.at=api().serverTimestamp();
+  await api().push(dbRef(gamePath(code,"inputs")),msg);
+}
+async function send(k){
+  if (!tstate || sentQid===tstate.qid) return;
+  sentQid=tstate.qid; render(); keepAwake();
+  try { await sendMsg({team, k, qid:tstate.qid}); } catch(e){ sentQid=null; render(); flash("bad","No signal","Try again"); }
+}
+const ITEM_ART = {storm:"item_storm", freeze:"item_freeze", snake:"snake", shield:"item_shield", rope:"item_rope"};
+async function useItem(target){
+  keepAwake(); closePick();
+  const msg={team, item:true}; if (Number.isInteger(target)) msg.target=target;
+  try { await sendMsg(msg); } catch(e){ flash("bad","No signal","Try again"); }
+}
+// attacks: the team chooses who gets it
+function tapItem(){
+  const list=(tstate&&tstate.targets)||[];
+  if (tstate.itemKind!=="attack" || list.length<=1){ useItem(list.length===1 && tstate.itemKind==="attack" ? list[0].i : undefined); return; }
+  closePick();
+  const ico=drawArt(ITEM_ART[tstate.item]||"item_rope");
+  const box=el("div",{class:"pass"}, ico, el("h2",{style:"color:var(--ink)"},`Send ${tstate.itemName} to…`));
+  list.forEach(o=>box.append(el("button",{class:"chunky team-btn",style:`--tc:${o.color};width:100%`,onclick:()=>useItem(o.i)}, o.name, el("small",{},`Step ${o.step}`))));
+  box.append(el("button",{class:"link",onclick:closePick},"Not now"));
+  document.body.append(el("div",{class:"overlay pick-ov"}, box));
+}
+function closePick(){ document.querySelectorAll(".pick-ov").forEach(n=>n.remove()); }
+async function ready(){
+  keepAwake();
+  try { await sendMsg({team, ready:true, qid:tstate?tstate.qid:""}); } catch(e){ flash("bad","No signal","Try again"); }
+}
+async function keepAwake(){ try { if ("wakeLock" in navigator && !wake) { wake=await navigator.wakeLock.request("screen"); wake.addEventListener("release",()=>wake=null); } } catch(e){} }
+
+// ---- preview mode (phone.html?demo=1): no Firebase, fake game ----
+let demo=null;
+function startDemo(){
+  team=0; code="DEMO"; game={status:"playing", nTeams:4};
+  document.documentElement.style.setProperty("--t", TEAMS[0].color);
+  demo={n:0, q:1, right:Math.floor(Math.random()*4)};
+  tstate={qid:"d1", opts:["a","b","c","d"], step:4, len:20, passing:false, item:"storm", itemName:"Snowstorm", itemKind:"attack",
+    targets:[1,2,3].map(i=>({i, name:TEAMS[i].name, color:TEAMS[i].color, step:[6,3,5][i-1]}))};
+  render();
+}
+function demoHandle(msg){
+  if (Number.isInteger(msg.k)){
+    const good=msg.k===demo.right, prev={...tstate};
+    tstate={...tstate, result:{kind:good?"good":"bad", qid:tstate.qid, k:msg.k, right:demo.right}, step: good?tstate.step+1:Math.max(0,tstate.step-1)};
+    onTeam(prev); render(); demo.n++;
+    setTimeout(()=>{ tstate={...tstate, passing:true}; if (demo.n===2){ tstate.item="storm"; tstate.itemName="Snowstorm"; tstate.itemKind="attack"; } render(); }, 1400);
+  } else if (msg.ready){
+    demo.right=Math.floor(Math.random()*4); const prev={...tstate};
+    tstate={...tstate, passing:false, result:null, qid:"d"+(++demo.q)}; onTeam(prev); render();
+  } else if (msg.item){
+    const o=tstate.targets.find(x=>x.i===msg.target);
+    flash("good","Sent!", o?`Snowstorm → ${o.name}`:"Item used");
+    tstate={...tstate, item:null, itemName:null, itemKind:null}; render();
+  }
+}
+// the board's "Phone preview" can jump straight to any screen for any team
+function demoShow(ti, screen){
+  team=ti; document.documentElement.style.setProperty("--t", TEAMS[ti].color);
+  closePick(); document.querySelectorAll(".flash").forEach(n=>n.remove()); sentQid=null;
+  const others=TEAMS.slice(0,4).map((t,i)=>({i, name:t.name, color:t.color, step:[9,6,11,4][i]})).filter(o=>o.i!==ti);
+  tstate={qid:"p"+Date.now(), opts:["a","b","c","d"], step:8, len:20, passing:false, result:null, frozen:false,
+    item:"storm", item2:"shield", itemName:"Snowstorm", itemKind:"attack", targets:others};
+  if (screen==="result"){ tstate.result={kind:"bad", qid:tstate.qid, k:1, right:2}; flash("bad","Oops!","It was number 3. Look at the screen!"); }
+  if (screen==="pass") tstate.passing=true;
+  if (screen==="frozen") tstate.frozen=true;
+  render();
+  if (screen==="target") tapItem();
+}
+window.addEventListener("message", e=>{ const d=e.data; if (DEMO && d && d.everestDemo && Number.isInteger(d.team) && d.team>=0 && d.team<4) demoShow(d.team, String(d.screen||"answer")); });
+const DEMO = params.has("demo");
+if (DEMO) startDemo(); else {
+screenJoin();
+initFirebase().then(async f=>{ FB=f && f.api ? f : null;
+  const again = params.get("code") || store.get("code");
+  if (FB && again && /^[0-9]{4}$/.test(again)){ try { const g=(await api().get(dbRef(gamePath(again)))).val(); if (g){ code=again; game=g; autoJoin(); return; } } catch(e){} }
+  if (team==null){ const msg = FB ? "" : (firebaseConfigured() ? "Can’t connect right now. Check the Wi-Fi." : "This game is not connected yet. Ask your teacher."); screenJoin(msg); } });
+}
+</script>
+</body>
+</html>

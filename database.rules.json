@@ -1,0 +1,14 @@
+{
+  "rules": {
+    "everestRace": {
+      "games": {
+        ".read": "auth != null",
+        ".indexOn": ["createdAt"],
+        "$code": {
+          ".write": "auth != null",
+          ".validate": "$code.matches(/^[0-9]{4}$/)"
+        }
+      }
+    }
+  }
+}
