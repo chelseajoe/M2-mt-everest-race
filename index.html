@@ -997,10 +997,14 @@ async function cleanupOld(){
 async function openOnlineGame(){
   if (!FB || !FB.api) return null;
   if (online) return online;
+  try { return await openOnlineGameInner(); }
+  catch(e){ console.warn("Everest Race: could not open a game in the database.", e); FB={error:e, authErr:FB&&FB.authErr}; return null; }
+}
+async function openOnlineGameInner(){
   await cleanupOld();
   let code=null;
-  try { for (let i=0;i<12;i++){ const c=String(Math.floor(1000+Math.random()*9000)); const s=await api().get(dbRef(gamePath(c))); if (!s.exists()){ code=c; break; } } } catch(e){ FB={error:e}; return null; }
-  if (!code) return null;
+  try { for (let i=0;i<12;i++){ const c=String(Math.floor(1000+Math.random()*9000)); const s=await api().get(dbRef(gamePath(c))); if (!s.exists()){ code=c; break; } } } catch(e){ throw e; }
+  if (!code) throw new Error("No free game code");
   const ref=dbRef(gamePath(code));
   await api().set(ref,{createdAt:api().serverTimestamp(), status:"lobby", nTeams:setup.n, v:2});
   api().onDisconnect(ref).remove();   // closing the board deletes this game from the database
@@ -1051,12 +1055,33 @@ function handleRemote(v){
   press(p, v.k);
 }
 function phoneURL(){ const base = location.href.split("#")[0].split("?")[0].replace(/[^/]*$/,""); return `${base}phone.html?code=${online.code}`; }
+// explains in plain words why phones can't connect, with a Try again button
+function fbReason(e, authErr){
+  const t=String((e&&(e.code||""))+" "+(e&&e.message||e||"")), a=authErr?String(authErr.code||authErr.message||""):"";
+  if (/permission[_ ]denied/i.test(t)) return a ? "The database said “permission denied”, and Anonymous sign-in is off. Turn on Anonymous sign-in (Authentication → Sign-in method), or check the Rules tab." : "The database rules block the game. Check the Rules tab in Firebase (Realtime Database → Rules) and click Publish.";
+  if (/dynamically imported|import|Failed to fetch|NetworkError|Load failed/i.test(t)) return "The Firebase code couldn’t download. Check the internet connection: some school networks block gstatic.com.";
+  if (/api-key|apiKey|invalid-api-key/i.test(t)) return "Firebase didn’t accept the settings in firebase-config.js.";
+  if (/databaseURL|Can't determine Firebase Database URL/i.test(t)) return "The databaseURL in firebase-config.js is wrong.";
+  return "Firebase gave this error: "+t.trim();
+}
+function fbErrorView(){
+  const onGitHub=/github\.io$/i.test(location.hostname);
+  const retry=el("button",{class:"chunky pp-btn",style:"--c:#E8822E",onclick:async()=>{ FB=null; fbChecking=true; online=null; renderPhonePanel(); await fbStart(); }},"Try again");
+  const test=el("button",{class:"chunky pp-btn",style:"--c:#9AA0B8",onclick:()=>startFlow({debug:true})},"Test with computer teams");
+  const parts=[];
+  if (!onGitHub) parts.push(el("p",{class:"pp-msg"},"This preview can’t connect phones. To play with phones, open your GitHub site: chelseajoe.github.io/M2-mt-everest-race"));
+  else parts.push(el("p",{class:"pp-msg"},"Phones can’t connect yet."));
+  parts.push(el("p",{class:"pp-msg",style:"color:var(--ink);font-weight:700"},"Reason: "+fbReason(FB.error, FB.authErr)));
+  parts.push(el("div",{class:"pp-actions"}, retry, test));
+  return parts;
+}
 // ---- phones panel on the main menu ----
 function renderPhonePanel(){
   const box=$("#phonePanel"); if (!box) return; box.replaceChildren();
   const head=el("div",{class:"pp-head"}, el("h2",{},"Team phones"));
   box.append(head);
   if (!online){
+    if (!fbChecking && FB && FB.error){ box.append(...fbErrorView()); return; }
     const msg = fbChecking ? "Connecting to your database…" : (FB && FB.error) ? "Phones can’t connect. Check firebase-config.js and that Anonymous sign-in is turned on." : firebaseConfigured() ? "Phones connect when this game runs on your GitHub site." : "Add your Firebase settings to firebase-config.js to use phones.";
     box.append(el("p",{class:"pp-msg"}, msg));
     box.append(el("div",{class:"pp-actions"}, el("button",{class:"chunky pp-btn",style:"--c:#9AA0B8",onclick:()=>startFlow({debug:true})},"Test with computer teams")));
